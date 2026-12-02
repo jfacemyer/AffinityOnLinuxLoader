@@ -10,6 +10,7 @@ This plugin began as WineFix by Noah Curoe.
 - **Empty Leading dropdown** (Affinity 3.3): the text context toolbar's Leading list opened with nothing in it. Its items get the standard dropdown item style.
 - **Sub-tool panel columns**: after a studio switch the shape tools came back as one column running the height of the window. The panel's own column rule is put back.
 - **Tab into number fields**: Tab and Shift-Tab into a field such as the Transform panel's X or W gave it a focus ring but left the value unselected. The field starts editing, so its value comes up selected, as on a click.
+- **Document name in the menu bar**: Affinity names its window only "Affinity", so the active document's name showed only on its tab. It now also shows in the empty part of the menu bar, between the menus and the window buttons, and follows the active document.
 - **Plugin host pin**: Affinity frees its plugin host (`libplugins.dll`) during a session and later calls back into it, crashing with an access violation. A reference to the module keeps the released code mapped.
 - **Preferences saved on exit**: on older Affinity 3 releases, a package check threw under Wine and stopped Affinity saving its preferences. The check is answered with "no previous package". Affinity 3.3.3 no longer makes the call, and the fix then changes nothing. Turn it off on Affinity 3.2.3, where it opens a WebView2 page that crashes.
 
