@@ -5,8 +5,10 @@ because they correct Affinity's own code. They are applied in memory with
 [Harmony](https://github.com/pardeike/Harmony) while Affinity starts; nothing
 on disk is patched.
 
-The [Affinity on Linux installer](https://github.com/jfacemyer/Linux-Affinity-Manager)
-installs it, and its launcher, `affinity-on-linux.exe`, loads it into Affinity.
+The [Affinity on Linux Manager](https://github.com/jfacemyer/Affinity-on-Linux-Manager)
+and the [Affinity on Linux installer](https://github.com/jfacemyer/Linux-Affinity-Manager)
+install it. Its launcher, `affinity-on-linux.exe`, loads it into Affinity; since
+1.2.0 the launcher is part of this release too.
 Bugs in Wine itself are fixed in the
 [Affinity Wine builds](https://github.com/jfacemyer/Affinity-Wine-Builder) instead.
 
@@ -14,6 +16,7 @@ Bugs in Wine itself are fixed in the
 
 | File | What it does | License |
 |---|---|---|
+| `affinity-on-linux.exe` | The launcher. Starts Affinity with the loader, opens documents handed over by a Linux file manager, and passes the Canva sign-in back to Affinity. See [Launcher/README.md](Launcher/README.md). | MIT |
 | `aol-bootstrap.dll` | Native DLL the launcher loads into Affinity. Starts the loader on Affinity's .NET runtime. | MIT |
 | `aol-loader.dll` | Loads the plugins in `aol/plugins`, applies their patches at the right moment, and adds their settings to Affinity's Preferences. | MIT |
 | `aol/plugins/aol-fixes.dll` | The fixes. See [Fixes/README.md](Fixes/README.md). | GPLv2 |

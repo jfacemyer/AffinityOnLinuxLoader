@@ -17,7 +17,8 @@ EPOCH=$(git log -1 --format=%ct 2>/dev/null || echo 0)
 rm -rf "$ROOT/dist"
 mkdir -p "$OUT/aol/plugins" "$OUT/aol/compat"
 
-for project in Fixes/AolFixes.csproj Compat/AffinityPluginLoaderCompat.csproj; do
+for project in Fixes/AolFixes.csproj Compat/AffinityPluginLoaderCompat.csproj \
+               Launcher/AffinityOnLinux.csproj; do
     dotnet build "$project" -c Release -nologo \
         -p:Deterministic=true -p:ContinuousIntegrationBuild=true \
         -p:PathMap="$ROOT=/src" -o "$ROOT/dist/bin"
@@ -28,10 +29,12 @@ x86_64-w64-mingw32-gcc -O2 -s -shared -ffile-prefix-map="$ROOT=/src" \
     -o "$OUT/aol-bootstrap.dll" Bootstrap/aol-bootstrap.c
 
 cp "$ROOT/dist/bin/aol-loader.dll" "$ROOT/dist/bin/0Harmony.dll" "$OUT/"
+cp "$ROOT/dist/bin/affinity-on-linux.exe" "$OUT/"
 cp "$ROOT/dist/bin/aol-fixes.dll" "$OUT/aol/plugins/"
 cp "$ROOT/dist/bin/AffinityPluginLoader.dll" "$OUT/aol/compat/"
 cp Loader/LICENSE "$OUT/LICENSE-aol-loader.txt"
 cp Bootstrap/LICENSE "$OUT/LICENSE-aol-bootstrap.txt"
+cp Launcher/LICENSE "$OUT/LICENSE-affinity-on-linux.txt"
 cp Fixes/LICENSE "$OUT/aol/plugins/LICENSE-aol-fixes.txt"
 cp Compat/LICENSE "$OUT/aol/compat/LICENSE-AffinityPluginLoader-compat.txt"
 

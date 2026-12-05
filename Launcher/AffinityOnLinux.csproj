@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- affinity-on-linux.exe, the launcher: built with the loader so one
+       release carries all the code that goes beside Affinity.exe. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>5</LangVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <PropertyGroup>
+    <Product>Affinity on Linux launcher</Product>
+    <AssemblyName>affinity-on-linux</AssemblyName>
+    <RootNamespace>AffinityOnLinux</RootNamespace>
+    <Description>Starts Affinity with the Affinity on Linux loader, opens documents from a Linux file manager, and hands the Canva sign-in back to Affinity. By Joshua Facemyer.</Description>
+    <Version>1.2.0</Version>
+    <Company>Joshua Facemyer</Company>
+    <IncludeSourceRevisionInInformationalVersion Condition="'$(Configuration)' == 'Release'">false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+</Project>
