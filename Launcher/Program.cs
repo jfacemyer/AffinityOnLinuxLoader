@@ -28,7 +28,7 @@
 //     before the loader still goes through AffinityPluginLoader's
 //     AffinityHook.exe instead
 //   * clears a shutdown zombie first -- an Affinity 3.3 that logged "Exit" and
-//     then deadlocked in libnetwork.dll's process detach. See THE SHUTDOWN
+//     then hung at exit, on a Wine without the fix for it. See THE SHUTDOWN
 //     ZOMBIE below; it is why a launch can appear to do nothing at all.
 //
 // It also answers two subcommands, for when you want the reaper without a
@@ -71,7 +71,7 @@ namespace AffinityOnLinux
     internal static class Program
     {
         private const string MutexName = "Global\\AffinityOnLinux.launch";
-        private const int StallSeconds = 45;   // matches affinity-launch
+        private const int StallSeconds = 45;   // a cold start this long with no window has stalled
         private const int MaxTries = 3;
 
         private static StreamWriter _log;
@@ -385,16 +385,16 @@ namespace AffinityOnLinux
         // RETIRED 2026-09-16 -- the retry watchdog, kept for reference.
         //
         // It was written for a startup deadlock that was real when it was
-        // measured: roughly one launch in three stalled during initialisation,
+        // measured: roughly one launch in three stalled during initialization,
         // vkd3d-proton creating the D3D12 device and then nothing, and a fresh
-        // launch always cleared it. bin/affinity-launch carries the numbers.
+        // launch always cleared it.
         //
         // It is retired because it stopped catching that and started causing
         // harm. Every stall it has ever logged is in one prefix and on one day,
         // and each time it failed all three attempts and gave up -- which an
         // intermittent one-in-three hang does with probability 0.037, twice in
         // a day with probability 0.0014. It was not detecting a hang. It was
-        // failing to recognise a window that was up, because FindAffinityWindow
+        // failing to recognize a window that was up, because FindAffinityWindow
         // required GetWindowRect to report at least 600 pixels of width and
         // Affinity 3.3's main window reported left = 22369618 and a NEGATIVE
         // width, while X reported a perfectly sane 3850x2101 for the same
@@ -602,10 +602,10 @@ namespace AffinityOnLinux
 
         // THE SHUTDOWN ZOMBIE
         //
-        // Affinity 3.3 does not exit. It closes its windows, flushes its
-        // settings, logs "Exit" -- and then deadlocks in libnetwork.dll's
-        // DllMain(DLL_PROCESS_DETACH) and sits there with ~2GB resident and 0%
-        // CPU until the machine reboots. IsAffinityRunning() answers "running"
+        // On a Wine without the fix below, Affinity 3.3 does not exit. It
+        // closes its windows, flushes its settings, logs "Exit" -- and then
+        // hangs in libnetwork.dll's process detach and sits there with ~2GB
+        // resident and 0% CPU until the machine reboots. IsAffinityRunning() answers "running"
         // for that corpse, and the corpse cannot take a handoff, so every launch
         // after it is handed over and appears to do nothing at all. "Affinity
         // won't start" is nearly always this.
@@ -613,9 +613,15 @@ namespace AffinityOnLinux
         // 3.2.3 does not do it. WINEDEBUG=+module prints a CALL and a RETURN
         // around every DllMain: 3.2.3 gives 517 detach calls and 517 returns,
         // 3.3.0.4850 gives 190 and 189, and the missing return is libnetwork's.
-        // It is Affinity's own DLL and no Wine-side setting influences it. Full
-        // workings, and three explanations that fit and are wrong, in
-        // docs/shutdown-zombie-libnetwork.md.
+        //
+        // The trigger is Affinity's, the defect Wine's. libnetwork's static
+        // destructor, Network::CurlTransport::~CurlTransport, takes an MSVCP140
+        // mutex (an SRW lock) whose owning thread ExitProcess has already
+        // killed. Windows ends a process that blocks like that during exit;
+        // Wine used to wait forever. The Affinity on Linux Wine builds carry
+        // GE-Proton's fix (ntdll: terminate on contended SRW locks during
+        // process exit) since 11.16-r3, and there this reaper finds nothing to
+        // do. It stays for prefixes on an older Wine, or on another one.
         //
         // Killing such a process loses nothing. Settings\*.xml, studios3.dat,
         // sess.db, preferences.dat and the IPC shutdown all complete BEFORE the
