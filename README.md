@@ -75,8 +75,9 @@ Its git history is kept, so every upstream change keeps its author.
 
 ## Licensing
 
-The loader, the bootstrap and the compatibility layer are under the MIT
-license, the fixes under GPLv2: LICENSE-MIT and LICENSE-GPL-2.0 at the top,
-and the LICENSE file in each folder says which applies. Noah Curoe's original licenses also exempt
-Canva and its subsidiaries, who may instead take the code he wrote under the
-Zero-Clause BSD license; that exemption still applies to his code.
+The launcher, the loader, the bootstrap and the compatibility layer are
+under the MIT license, the fixes under GPLv2: LICENSE-MIT and LICENSE-GPL-2.0
+at the top, and the LICENSE file in each folder says which applies. Noah
+Curoe's original licenses also exempt Canva and its subsidiaries, who may
+instead take the code he wrote under the Zero-Clause BSD license; that
+exemption still applies to his code.
