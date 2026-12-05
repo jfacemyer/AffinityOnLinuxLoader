@@ -20,10 +20,17 @@ namespace AolLoader.Settings
         private readonly Dictionary<string, object> _values = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
         public SettingsStore(PluginSettingsDefinition definition, string configDirectory)
+            : this(definition, configDirectory, $"AOL__{definition.PluginId.ToUpperInvariant()}__")
+        {
+        }
+
+        /// <summary>A store whose environment overrides use another prefix: plugins made for
+        /// AffinityPluginLoader keep their APL__PLUGINID__KEY variables.</summary>
+        protected SettingsStore(PluginSettingsDefinition definition, string configDirectory, string envPrefix)
         {
             _definition = definition;
             _filePath = Path.Combine(configDirectory, $"{definition.PluginId}.toml");
-            _envPrefix = $"AOL__{definition.PluginId.ToUpperInvariant()}__";
+            _envPrefix = envPrefix;
         }
 
         public string FilePath => _filePath;
@@ -82,7 +89,9 @@ namespace AolLoader.Settings
             }
         }
 
-        public void Save()
+        /// <summary>Virtual so that a subclass's own Save is what runs, and what a Harmony
+        /// patch on that subclass's Save sees (AffinityPluginLoader plugins patch it).</summary>
+        public virtual void Save()
         {
             try
             {

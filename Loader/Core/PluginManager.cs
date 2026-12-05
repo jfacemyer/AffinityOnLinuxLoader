@@ -190,10 +190,16 @@ namespace AolLoader.Core
         /// </summary>
         public static void RegisterSettings(string pluginId, PluginSettingsDefinition definition)
         {
+            RegisterSettings(pluginId, definition, null);
+        }
+
+        private static void RegisterSettings(string pluginId, PluginSettingsDefinition definition, AffinityPlugin plugin)
+        {
             if (definition == null)
                 return;
 
-            var store = new SettingsStore(definition, _configDirectory);
+            var store = (plugin as ISettingsStoreFactory)?.CreateSettingsStore(definition)
+                ?? new SettingsStore(definition, _configDirectory);
             store.AssignSections();
             store.Load();
             store.Save(); // Write defaults so users can edit TOML manually
@@ -239,7 +245,10 @@ namespace AolLoader.Core
                 return;
             }
 
-            foreach (var pluginFile in Directory.GetFiles(pluginsDir, "*.dll"))
+            // In name order, so plugins load in the same order on every start.
+            var files = Directory.GetFiles(pluginsDir, "*.dll");
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            foreach (var pluginFile in files)
             {
                 try
                 {
@@ -250,6 +259,84 @@ namespace AolLoader.Core
                     Logger.Error($"Failed to load plugin {Path.GetFileName(pluginFile)}: {ex.Message}");
                 }
             }
+
+            DiscoverAplPlugins(loaderDir);
+        }
+
+        // Assemblies in aol/apl-plugins that are not loaded: WineFix, whose fixes the
+        // loader's own fixes plugin carries (both would patch the same methods), and
+        // AffinityPluginLoader itself, which this loader replaces.
+        private static readonly HashSet<string> NotAplPlugins =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "WineFix", "AffinityPluginLoader", "0Harmony" };
+
+        /// <summary>
+        /// Plugins made for AffinityPluginLoader, which the installer and the manager keep in
+        /// aol/apl-plugins when they retire it, and their settings in aol/apl-config. They run
+        /// through aol/compat/AffinityPluginLoader.dll, which gives them that loader's API on
+        /// top of this one: the two APIs are the same apart from the namespace.
+        /// </summary>
+        private static void DiscoverAplPlugins(string loaderDir)
+        {
+            var pluginsDir = Path.Combine(loaderDir, "aol", "apl-plugins");
+            if (!Directory.Exists(pluginsDir))
+                return;
+            var files = Directory.GetFiles(pluginsDir, "*.dll");
+            if (files.Length == 0)
+                return;
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+
+            var compatPath = Path.Combine(loaderDir, "aol", "compat", "AffinityPluginLoader.dll");
+            if (!File.Exists(compatPath))
+            {
+                Logger.Warning($"{files.Length} file(s) in aol/apl-plugins, but the compatibility layer " +
+                               "aol/compat/AffinityPluginLoader.dll is missing; they are not loaded");
+                return;
+            }
+
+            Assembly compat;
+            MethodInfo adapt;
+            try
+            {
+                compat = Assembly.LoadFrom(compatPath);
+                adapt = compat.GetType("AffinityPluginLoader.Compat.Bridge")?.GetMethod("Adapt",
+                    BindingFlags.Public | BindingFlags.Static);
+                if (adapt == null)
+                    throw new MissingMethodException("AffinityPluginLoader.Compat.Bridge", "Adapt");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("The AffinityPluginLoader compatibility layer did not load; " +
+                             "the plugins in aol/apl-plugins are not loaded", ex);
+                return;
+            }
+
+            // The plugins name the assembly AffinityPluginLoader; the compatibility layer is it.
+            AppDomain.CurrentDomain.AssemblyResolve += (sender, args) =>
+                string.Equals(new AssemblyName(args.Name).Name, "AffinityPluginLoader", StringComparison.OrdinalIgnoreCase)
+                    ? compat : null;
+
+            var configDir = Path.Combine(loaderDir, "aol", "apl-config");
+            foreach (var file in files)
+            {
+                var fileName = Path.GetFileName(file);
+                try
+                {
+                    var name = AssemblyName.GetAssemblyName(file).Name;
+                    if (NotAplPlugins.Contains(name))
+                    {
+                        Logger.Info($"Not loading {fileName} from aol/apl-plugins: {name} is not a plugin this loader runs");
+                        continue;
+                    }
+                    var assembly = Assembly.LoadFrom(file);
+                    var plugins = (IEnumerable<AffinityPlugin>)adapt.Invoke(null, new object[] { assembly, configDir });
+                    RegisterPluginAssembly(assembly, plugins, " (made for AffinityPluginLoader)");
+                }
+                catch (Exception ex)
+                {
+                    var inner = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
+                    Logger.Error($"Failed to load {fileName} from aol/apl-plugins: {inner.Message}");
+                }
+            }
         }
 
         private static void LoadPluginAssembly(string pluginPath)
@@ -257,6 +344,24 @@ namespace AolLoader.Core
             Logger.Debug($"Loading plugin: {Path.GetFileName(pluginPath)}");
 
             var assembly = Assembly.LoadFrom(pluginPath);
+            var plugins = new List<AffinityPlugin>();
+            foreach (var pluginType in assembly.GetTypes()
+                .Where(t => !t.IsAbstract && typeof(AffinityPlugin).IsAssignableFrom(t)))
+            {
+                try
+                {
+                    plugins.Add((AffinityPlugin)Activator.CreateInstance(pluginType));
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error($"Failed to instantiate {pluginType.Name}: {ex.Message}");
+                }
+            }
+            RegisterPluginAssembly(assembly, plugins, "");
+        }
+
+        private static void RegisterPluginAssembly(Assembly assembly, IEnumerable<AffinityPlugin> plugins, string origin)
+        {
             var product = assembly.GetCustomAttribute<AssemblyProductAttribute>();
             var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
             var company = assembly.GetCustomAttribute<AssemblyCompanyAttribute>();
@@ -275,39 +380,38 @@ namespace AolLoader.Core
                 PluginId = pluginId
             };
 
-            // Find and instantiate AffinityPlugin implementations
-            var pluginTypes = assembly.GetTypes()
-                .Where(t => !t.IsAbstract && typeof(AffinityPlugin).IsAssignableFrom(t))
-                .ToList();
-
-            foreach (var pluginType in pluginTypes)
+            foreach (var plugin in plugins)
             {
+                var typeName = plugin.ToString();
                 try
                 {
-                    var plugin = (AffinityPlugin)Activator.CreateInstance(pluginType);
-
                     // A plugin with settings names its own id, which its
                     // settings file, its environment overrides and its own
                     // GetSettingsStore calls use; key everything by it.
                     var settingsDef = plugin.DefineSettings();
                     if (settingsDef != null && !string.IsNullOrEmpty(settingsDef.PluginId))
                         pluginInfo.PluginId = pluginId = settingsDef.PluginId;
+                    if (_pluginInstances.ContainsKey(pluginId))
+                    {
+                        Logger.Warning($"Not loading {typeName}{origin}: a plugin with the id '{pluginId}' is already loaded");
+                        continue;
+                    }
                     _pluginInstances[pluginId] = plugin;
 
                     // Wire up settings immediately (before OnLoad)
                     if (settingsDef != null)
-                        RegisterSettings(pluginId, settingsDef);
+                        RegisterSettings(pluginId, settingsDef, plugin);
 
-                    Logger.Info($"Discovered plugin: {pluginType.Name}");
+                    Logger.Info($"Discovered plugin: {typeName}{origin}");
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error($"Failed to instantiate {pluginType.Name}: {ex.Message}");
+                    Logger.Error($"Failed to set up {typeName}{origin}: {ex.Message}");
                 }
             }
 
             _loadedPlugins.Add(pluginInfo);
-            Logger.Info($"Plugin loaded: {pluginInfo.Name} v{pluginInfo.Version} by {pluginInfo.Author}");
+            Logger.Info($"Plugin loaded: {pluginInfo.Name} v{pluginInfo.Version} by {pluginInfo.Author}{origin}");
         }
 
         private static PluginContext GetOrCreateContext(string pluginId)

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- The name plugins made for AffinityPluginLoader reference. -->
+    <AssemblyName>AffinityPluginLoader</AssemblyName>
+    <RootNamespace>AffinityPluginLoader</RootNamespace>
+    <Product>AffinityPluginLoader compatibility layer</Product>
+    <Description>Runs plugins made for AffinityPluginLoader on the Affinity on Linux loader. Part of the Affinity on Linux loader, maintained by Joshua Facemyer; the API it gives is AffinityPluginLoader's, by Noah Curoe.</Description>
+    <Version>1.1.0</Version>
+    <!-- The version the published plugins were built against. Not checked (the
+         assembly has no strong name), but kept for anything that reads it. -->
+    <AssemblyVersion>0.3.0.0</AssemblyVersion>
+    <Company>Joshua Facemyer, based on AffinityPluginLoader by Noah Curoe</Company>
+    <IncludeSourceRevisionInInformationalVersion Condition="'$(Configuration)' == 'Release'">false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Loader\AolLoader.csproj" Private="false" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

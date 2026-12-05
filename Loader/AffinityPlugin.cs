@@ -57,5 +57,8 @@ namespace AolLoader
         /// When null (default), the preferences page is auto-generated from DefineSettings().
         /// </summary>
         public virtual string GetCustomPreferencesXaml() => null;
+
+        /// <summary>The name the log gives the plugin: its class name.</summary>
+        public override string ToString() => GetType().Name;
     }
 }
