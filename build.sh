@@ -24,9 +24,11 @@ for project in Fixes/AolFixes.csproj Compat/AffinityPluginLoaderCompat.csproj \
         -p:PathMap="$ROOT=/src" -o "$ROOT/dist/bin"
 done
 
+# A relative output path: the linker writes the one it is given into the
+# DLL, so an absolute one made the build depend on the checkout's folder.
 x86_64-w64-mingw32-gcc -O2 -s -shared -ffile-prefix-map="$ROOT=/src" \
     -Wl,--no-insert-timestamp \
-    -o "$OUT/aol-bootstrap.dll" Bootstrap/aol-bootstrap.c
+    -o "${OUT#"$ROOT"/}/aol-bootstrap.dll" Bootstrap/aol-bootstrap.c
 
 cp "$ROOT/dist/bin/aol-loader.dll" "$ROOT/dist/bin/0Harmony.dll" "$OUT/"
 cp "$ROOT/dist/bin/affinity-on-linux.exe" "$OUT/"
