@@ -13,7 +13,7 @@
     <AssemblyName>aol-loader</AssemblyName>
     <RootNamespace>AolLoader</RootNamespace>
     <Description>Loads the Affinity on Linux fixes into Affinity. Maintained by Joshua Facemyer for the Affinity on Linux project. Based on AffinityPluginLoader by Noah Curoe, with contributions from Micah Lindley.</Description>
-    <Version>1.0.2</Version>
+    <Version>1.1.0</Version>
     <Company>Joshua Facemyer, based on AffinityPluginLoader by Noah Curoe</Company>
     <!-- Disable git hash in Release builds -->
     <IncludeSourceRevisionInInformationalVersion Condition="'$(Configuration)' == 'Release'">false</IncludeSourceRevisionInInformationalVersion>

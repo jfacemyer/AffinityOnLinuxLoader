@@ -17,12 +17,32 @@ Bugs in Wine itself are fixed in the
 | `aol-bootstrap.dll` | Native DLL the launcher loads into Affinity. Starts the loader on Affinity's .NET runtime. | MIT |
 | `aol-loader.dll` | Loads the plugins in `aol/plugins`, applies their patches at the right moment, and adds their settings to Affinity's Preferences. | MIT |
 | `aol/plugins/aol-fixes.dll` | The fixes. See [Fixes/README.md](Fixes/README.md). | GPLv2 |
+| `aol/compat/AffinityPluginLoader.dll` | Runs plugins made for AffinityPluginLoader. See below. | MIT |
 | `0Harmony.dll` | Harmony 2.4.2. | MIT |
 
 Settings live in `aol/config/*.toml` in Affinity's folder and in Affinity's
 Preferences. Any setting can be overridden for one run with an environment
 variable, `AOL__<PLUGIN>__<KEY>`, for example `AOL__FIXES__PIN_PLUGIN_HOST=false`.
 The log is `aol/logs/aol.latest.log`, when logging to a file is turned on.
+
+## Plugins made for AffinityPluginLoader
+
+Plugins written for [AffinityPluginLoader](https://github.com/noahc3/AffinityPluginLoader)
+run unchanged from `aol/apl-plugins`. `aol/compat/AffinityPluginLoader.dll` takes
+the place of AffinityPluginLoader: it gives the same API, and passes each call
+on to this loader. Their settings live in `aol/apl-config` and show in
+Affinity's Preferences with the others, and an `APL__<PLUGIN>__<KEY>`
+variable still overrides one for a run. WineFix is not loaded from there: the
+fixes plugin and the Affinity Wine builds replace it.
+
+The installer moves the plugins of an AffinityPluginLoader install there when
+it replaces AffinityPluginLoader with this loader. Each was built against
+AffinityPluginLoader 0.3; LoginFix, Wine DPI, NativePortal, HighlightOutline
+and FontSync were tried in Affinity 3.3.3.
+
+Other plugins can be added beside the fixes, in `aol/plugins`. The
+[Affinity Document Title](https://github.com/jfacemyer/AffinityDocumentTitle)
+plugin, which shows the active document's name in the menu bar, is one.
 
 ## Building
 

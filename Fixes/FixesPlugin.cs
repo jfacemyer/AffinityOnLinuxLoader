@@ -20,7 +20,6 @@ namespace AolFixes
         public const string SettingSubToolColumns = "sub_tool_columns_fix";
         public const string SettingMainWindowLoaded = "main_window_loaded_fix";
         public const string SettingUnitEditorTabSelect = "number_field_tab_select_fix";
-        public const string SettingDocumentTitle = "document_title_in_menu_bar";
 
         public override PluginSettingsDefinition DefineSettings()
         {
@@ -60,10 +59,6 @@ namespace AolFixes
                     defaultValue: true,
                     restartRequired: true,
                     description: "Affinity's package check throws under Wine, which stops it saving preferences on exit. Answer the check with \"no previous package\" instead. On Affinity 3.2.3 this opens the WebView2 onboarding page, which crashes; turn it off there.")
-                .AddBool(SettingDocumentTitle, "Menu bar: Show the document's name",
-                    defaultValue: true,
-                    restartRequired: true,
-                    description: "Affinity names its window only \"Affinity\", so the active document's name shows only on its tab. Show it in the empty part of the menu bar as well, between the menus and the window buttons.")
                 .AddSection("Crash Fixes")
                 .AddBool(SettingPinPluginHost, "Keep the plugin host loaded",
                     defaultValue: true,
@@ -113,16 +108,6 @@ namespace AolFixes
             else
             {
                 Logger.Info("Skipping SubToolColumns fix (setting: disabled)");
-            }
-
-            if (context.Settings.GetEffectiveValue<bool>(SettingDocumentTitle))
-            {
-                context.Patch("Document title in the menu bar",
-                    h => Patches.DocumentTitlePatch.ApplyPatches(h));
-            }
-            else
-            {
-                Logger.Info("Skipping document title in the menu bar (setting: disabled)");
             }
 
             var magnifierFix = context.Settings.GetEffectiveValue<string>(ColorPickerMagnifierFixKey);
