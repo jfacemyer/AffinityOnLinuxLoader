@@ -10,7 +10,7 @@ and the [Affinity on Linux installer](https://github.com/jfacemyer/Linux-Affinit
 install it. Its launcher, `affinity-on-linux.exe`, loads it into Affinity; since
 1.2.0 the launcher is part of this release too.
 Bugs in Wine itself are fixed in the
-[Affinity Wine builds](https://github.com/jfacemyer/Affinity-Wine-Builder) instead.
+[Affinity Wine builds](https://github.com/jfacemyer/Affinity-on-Linux-Wine-Builder) instead.
 
 ## What is in it
 
