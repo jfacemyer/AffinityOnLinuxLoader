@@ -110,6 +110,11 @@ namespace AolFixes
                 Logger.Info("Skipping SubToolColumns fix (setting: disabled)");
             }
 
+            // Not a setting: it changes nothing in Affinity, only records which sign-in it
+            // waits for, for the manager's sign-in router.
+            context.Patch("Sign-in record for the manager's router",
+                h => Patches.SignInMarkerPatch.ApplyPatches(h));
+
             var magnifierFix = context.Settings.GetEffectiveValue<string>(ColorPickerMagnifierFixKey);
             bool applyMagnifierFix = magnifierFix == "enabled" ||
                 (magnifierFix == "auto" && IsWaylandSession());
