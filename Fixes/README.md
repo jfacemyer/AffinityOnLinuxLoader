@@ -13,6 +13,10 @@ This plugin began as WineFix by Noah Curoe.
 - **Plugin host pin**: Affinity frees its plugin host (`libplugins.dll`) during a session and later calls back into it, crashing with an access violation. A reference to the module keeps the released code mapped.
 - **Preferences saved on exit**: on older Affinity 3 releases, a package check threw under Wine and stopped Affinity saving its preferences. The check is answered with "no previous package". Affinity 3.3.3 no longer makes the call, and the fix then changes nothing. Turn it off on Affinity 3.2.3, where it opens a WebView2 page that crashes.
 
+## For the manager
+
+- **Sign-in record** (since 1.2.1): when Log in opens the browser, the sign-in's exchange id is written to `%LOCALAPPDATA%\AffinityOnLinux\sign-in-pending`, replacing the one before. Affinity takes the browser's `affinity://` link only when its exchange id is that one, so with Affinity running in more than one prefix, the [Affinity on Linux Manager](https://github.com/jfacemyer/Affinity-on-Linux-Manager)'s sign-in router hands the link to the one that asked. It changes nothing in Affinity and is not a setting. The id is not a credential; the link's code is, and it is not recorded.
+
 ## Moved
 
 - **Document name in the menu bar** is a plugin of its own since 1.1.0, Affinity Document Title: it adds something Affinity lacks rather than fixing something broken. Its setting carries over.
